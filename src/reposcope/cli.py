@@ -84,7 +84,7 @@ def run_analysis(repository: str | Path, output: str | Path, top_n: int = 20) ->
     write_csv(output_path / "hotspots.csv", hotspots, HOTSPOT_FIELDS)
     write_summary_json(output_path / "summary.json", summary)
     write_markdown_summary(output_path / "report.md", summary, hotspots)
-    render_charts(summary, output_path)
+    render_charts(summary, output_path, function_rows=function_rows)
     return output_path
 
 
