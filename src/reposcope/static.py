@@ -26,6 +26,54 @@ IGNORED_DIRECTORIES = {
 }
 
 
+RISK_COMPLEXITY_WEIGHT = 3
+RISK_LINE_DIVISOR = 10
+
+HIGH_RISK_COMPLEXITY = 15
+HIGH_RISK_LINES = 80
+MEDIUM_RISK_COMPLEXITY = 8
+MEDIUM_RISK_LINES = 40
+
+RISK_LEVELS = ("high", "medium", "low")
+
+
+def score_risk(complexity: int, loc: int) -> int:
+    """Return the risk score of a function: ``complexity * 3 + loc // 10``."""
+    return int(complexity) * RISK_COMPLEXITY_WEIGHT + int(loc) // RISK_LINE_DIVISOR
+
+
+def classify_risk(complexity: int, loc: int) -> str:
+    """Map a function's complexity and physical length onto a coarse risk level."""
+    if complexity >= HIGH_RISK_COMPLEXITY or loc >= HIGH_RISK_LINES:
+        return "high"
+    if complexity >= MEDIUM_RISK_COMPLEXITY or loc >= MEDIUM_RISK_LINES:
+        return "medium"
+    return "low"
+
+
+def _risk_sort_key(row: dict[str, Any]) -> tuple[int, int, str, int]:
+    risk_score = row.get("risk_score")
+    if risk_score is None:
+        risk_score = score_risk(row["complexity"], row.get("loc", 0))
+    return (-risk_score, -row["complexity"], row["path"], row["line"])
+
+
+def rank_risky_functions(
+    rows: list[dict[str, Any]], limit: int | None = None
+) -> list[dict[str, Any]]:
+    """Rank function rows from the riskiest to the safest.
+
+    Ordering is risk score descending, then complexity descending, then path and
+    start line ascending so that the result is stable and reproducible.
+    """
+    if limit is not None and limit < 0:
+        raise ValueError("limit 必须是非负整数")
+    ordered = sorted(rows, key=_risk_sort_key)
+    if limit is not None:
+        return ordered[:limit]
+    return ordered
+
+
 class _FunctionComplexity(ast.NodeVisitor):
     """McCabe-style approximation for a single function."""
 
@@ -88,15 +136,19 @@ def _walk_functions(
         qualified_name = ".".join([*scope, node.name])
         line = int(node.lineno)
         end_line = int(getattr(node, "end_lineno", node.lineno))
+        loc = end_line - line + 1
+        complexity = _function_complexity(node)
         rows.append(
             {
                 "path": relative_path,
                 "function": qualified_name,
                 "line": line,
                 "end_line": end_line,
-                "loc": end_line - line + 1,
+                "loc": loc,
                 "arg_count": len(node.args.args) + len(node.args.posonlyargs),
-                "complexity": _function_complexity(node),
+                "complexity": complexity,
+                "risk_score": score_risk(complexity, loc),
+                "risk_level": classify_risk(complexity, loc),
             }
         )
         for child in node.body:
