@@ -19,6 +19,7 @@ Python 源码，生成 CSV、JSON、Markdown 和图表，用于研究开源项�
 4. 结合历史变更频率与静态复杂度，生成维护热点排名。
 5. 输出 `commits.csv`、`files.csv`、`functions.csv`、`hotspots.csv`、
    `summary.json`、`report.md` 和 PNG 图表。
+6. 在 `functions.csv` 中输出函数风险分数与 `high` / `medium` / `low` 风险等级。
 
 ## 环境准备
 
@@ -93,6 +94,17 @@ reposcope analyze ..\requests --output results --top 20
 
 Windows 下也可以完成仓库下载后，直接双击 `run-analysis.cmd`。
 
+### 按月份范围分析
+
+使用 `--since` 和 `--until` 只分析指定月份范围，首尾月份都包含在内：
+
+```powershell
+python -m reposcope analyze ..\requests --output results-2023 --since 2023-01 --until 2023-12
+```
+
+参数必须是 `YYYY-MM`，且 `--since` 不能晚于 `--until`。只指定一个边界也可以，
+例如 `--since 2023-01` 表示分析该月及之后的历史。
+
 ## 项目结构
 
 ```text
@@ -131,5 +143,4 @@ git remote add origin https://github.com/<你的账号>/<仓库名>.git
 git push -u origin main
 ```
 
-之后每位成员使用独立分支和 Pull Request。不要只在最后一次性上传全部代码，
-课程会通过提交记录判断团队协作和工作量。
+之后每位成员使用独立分支和 Pull Request。

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -21,6 +22,7 @@ COMMIT_FIELDS = [
 
 HISTORY_RECORD_SEPARATOR = "\x1e"
 HISTORY_FIELD_SEPARATOR = "\x1f"
+MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 
 def _as_int(value: object) -> int:
@@ -48,6 +50,45 @@ def _configure_git_executable() -> str | None:
             os.environ["GIT_PYTHON_GIT_EXECUTABLE"] = str(candidate)
             return str(candidate)
     return None
+
+
+def normalize_month(value: str | None, option_name: str) -> str | None:
+    """Validate an optional YYYY-MM value and return its normalized form."""
+    if value is None:
+        return None
+    normalized = value.strip()
+    if not MONTH_PATTERN.fullmatch(normalized):
+        raise ValueError(f"{option_name} 必须是 YYYY-MM 格式，例如 2023-01")
+    return normalized
+
+
+def validate_month_range(
+    since: str | None, until: str | None
+) -> tuple[str | None, str | None]:
+    """Validate and order a pair of inclusive month boundaries."""
+    normalized_since = normalize_month(since, "--since")
+    normalized_until = normalize_month(until, "--until")
+    if normalized_since and normalized_until and normalized_since > normalized_until:
+        raise ValueError("--since 不能晚于 --until")
+    return normalized_since, normalized_until
+
+
+def filter_history_by_month(
+    rows: list[dict[str, Any]],
+    since: str | None = None,
+    until: str | None = None,
+) -> list[dict[str, Any]]:
+    """Keep rows whose authored month is inside the inclusive range."""
+    normalized_since, normalized_until = validate_month_range(since, until)
+    filtered: list[dict[str, Any]] = []
+    for row in rows:
+        authored_month = str(row["authored_at"])[:7]
+        if normalized_since and authored_month < normalized_since:
+            continue
+        if normalized_until and authored_month > normalized_until:
+            continue
+        filtered.append(row)
+    return filtered
 
 
 def parse_history_log(output: str) -> list[dict[str, Any]]:
