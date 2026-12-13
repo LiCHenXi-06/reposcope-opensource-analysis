@@ -6,7 +6,13 @@ import argparse
 from pathlib import Path
 
 from reposcope.charts import render_charts
-from reposcope.history import COMMIT_FIELDS, collect_history, summarize_history
+from reposcope.history import (
+    COMMIT_FIELDS,
+    collect_history,
+    filter_history_by_month,
+    summarize_history,
+    validate_month_range,
+)
 from reposcope.hotspots import rank_hotspots
 from reposcope.report import (
     write_csv,
@@ -62,18 +68,39 @@ def build_parser() -> argparse.ArgumentParser:
         default=20,
         help="Number of top files and authors to include (default: 20).",
     )
+    analyze.add_argument(
+        "--since",
+        metavar="YYYY-MM",
+        help="Only include commits from this month onward (inclusive).",
+    )
+    analyze.add_argument(
+        "--until",
+        metavar="YYYY-MM",
+        help="Only include commits through this month (inclusive).",
+    )
     return parser
 
 
-def run_analysis(repository: str | Path, output: str | Path, top_n: int = 20) -> Path:
+def run_analysis(
+    repository: str | Path,
+    output: str | Path,
+    top_n: int = 20,
+    since: str | None = None,
+    until: str | None = None,
+) -> Path:
     if top_n <= 0:
         raise ValueError("--top 必须是正整数")
 
+    normalized_since, normalized_until = validate_month_range(since, until)
     repository_path = Path(repository).expanduser().resolve()
     output_path = Path(output).expanduser().resolve()
     output_path.mkdir(parents=True, exist_ok=True)
 
-    commit_rows = collect_history(repository_path)
+    commit_rows = filter_history_by_month(
+        collect_history(repository_path),
+        since=normalized_since,
+        until=normalized_until,
+    )
     function_rows, file_rows = analyze_repository(repository_path)
     summary = summarize_history(commit_rows, top_n=top_n)
     hotspots = rank_hotspots(commit_rows, file_rows, limit=top_n)
@@ -93,7 +120,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "analyze":
         try:
-            output = run_analysis(args.repository, args.output, args.top)
+            output = run_analysis(
+                args.repository,
+                args.output,
+                args.top,
+                since=args.since,
+                until=args.until,
+            )
         except (RuntimeError, ValueError) as exc:
             parser.exit(2, f"错误：{exc}\n")
         print(f"分析完成，结果已写入：{output}")

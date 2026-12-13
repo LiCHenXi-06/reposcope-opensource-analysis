@@ -93,6 +93,17 @@ reposcope analyze ..\requests --output results --top 20
 
 Windows 下也可以完成仓库下载后，直接双击 `run-analysis.cmd`。
 
+### 按月份范围分析
+
+使用 `--since` 和 `--until` 只分析指定月份范围，首尾月份都包含在内：
+
+```powershell
+python -m reposcope analyze ..\requests --output results-2023 --since 2023-01 --until 2023-12
+```
+
+参数必须是 `YYYY-MM`，且 `--since` 不能晚于 `--until`。只指定一个边界也可以，
+例如 `--since 2023-01` 表示分析该月及之后的历史。
+
 ## 项目结构
 
 ```text

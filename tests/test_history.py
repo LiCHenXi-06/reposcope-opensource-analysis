@@ -1,6 +1,11 @@
 import unittest
 
-from reposcope.history import parse_history_log, summarize_history
+from reposcope.history import (
+    filter_history_by_month,
+    parse_history_log,
+    summarize_history,
+    validate_month_range,
+)
 from reposcope.hotspots import rank_hotspots
 
 
@@ -18,6 +23,30 @@ def make_row(commit, date, path, insertions=1, deletions=0):
 
 
 class HistoryTests(unittest.TestCase):
+    def test_filter_history_uses_inclusive_month_boundaries(self):
+        rows = [
+            make_row("a", "2022-12-31", "src/old.py"),
+            make_row("b", "2023-01-01", "src/start.py"),
+            make_row("c", "2023-06-15", "src/middle.py"),
+            make_row("d", "2023-12-31", "src/end.py"),
+            make_row("e", "2024-01-01", "src/new.py"),
+        ]
+
+        filtered = filter_history_by_month(rows, since="2023-01", until="2023-12")
+
+        self.assertEqual(
+            [row["commit_hash"] for row in filtered],
+            ["b", "c", "d"],
+        )
+
+    def test_month_range_rejects_invalid_values_and_reversed_order(self):
+        with self.assertRaisesRegex(ValueError, "YYYY-MM"):
+            validate_month_range("2023-13", None)
+        with self.assertRaisesRegex(ValueError, "YYYY-MM"):
+            validate_month_range("2023/01", None)
+        with self.assertRaisesRegex(ValueError, "--since"):
+            validate_month_range("2024-01", "2023-12")
+
     def test_parse_git_log_numstat_output(self):
         output = "\n".join(
             [
