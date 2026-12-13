@@ -19,6 +19,7 @@ Python 源码，生成 CSV、JSON、Markdown 和图表，用于研究开源项�
 4. 结合历史变更频率与静态复杂度，生成维护热点排名。
 5. 输出 `commits.csv`、`files.csv`、`functions.csv`、`hotspots.csv`、
    `summary.json`、`report.md` 和 PNG 图表。
+6. 在 `functions.csv` 中输出函数风险分数与 `high` / `medium` / `low` 风险等级。
 
 ## 环境准备
 
