@@ -29,6 +29,8 @@ FUNCTION_FIELDS = [
     "loc",
     "arg_count",
     "complexity",
+    "risk_score",
+    "risk_level",
 ]
 FILE_FIELDS = [
     "path",
