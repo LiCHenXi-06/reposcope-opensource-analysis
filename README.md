@@ -142,5 +142,4 @@ git remote add origin https://github.com/<你的账号>/<仓库名>.git
 git push -u origin main
 ```
 
-之后每位成员使用独立分支和 Pull Request。不要只在最后一次性上传全部代码，
-课程会通过提交记录判断团队协作和工作量。
+之后每位成员使用独立分支和 Pull Request。
