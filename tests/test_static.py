@@ -145,6 +145,22 @@ class RankRiskyFunctionsTests(unittest.TestCase):
             sorted((row["risk_score"] for row in rows), reverse=True),
         )
 
+    def test_long_low_complexity_function_outranks_short_complex_one(self):
+        # The long function is only "high" because of its length, and its score is
+        # lower than the medium one, so this pins the level-first ordering.
+        long_function = make_row("a.py", "long_but_simple", 1, 3, 90)
+        short_function = make_row("b.py", "short_but_complex", 10, 14, 57)
+
+        ranked = rank_risky_functions([short_function, long_function])
+
+        self.assertEqual(long_function["risk_level"], "high")
+        self.assertEqual(short_function["risk_level"], "medium")
+        self.assertLess(long_function["risk_score"], short_function["risk_score"])
+        self.assertEqual(
+            [row["function"] for row in ranked],
+            ["long_but_simple", "short_but_complex"],
+        )
+
     def test_ties_fall_back_to_complexity_then_location(self):
         # 9*3+1, 8*3+4 and 8*3+4 all score 28: the tie-breakers decide the order.
         rows = [

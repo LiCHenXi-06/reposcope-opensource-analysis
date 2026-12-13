@@ -35,6 +35,7 @@ MEDIUM_RISK_COMPLEXITY = 8
 MEDIUM_RISK_LINES = 40
 
 RISK_LEVELS = ("high", "medium", "low")
+RISK_LEVEL_ORDER = {"high": 3, "medium": 2, "low": 1}
 
 
 def score_risk(complexity: int, loc: int) -> int:
@@ -51,11 +52,20 @@ def classify_risk(complexity: int, loc: int) -> str:
     return "low"
 
 
-def _risk_sort_key(row: dict[str, Any]) -> tuple[int, int, str, int]:
+def _risk_sort_key(row: dict[str, Any]) -> tuple[int, int, int, int, str, int]:
+    loc = row.get("loc", 0)
+    risk_level = row.get("risk_level") or classify_risk(row["complexity"], loc)
     risk_score = row.get("risk_score")
     if risk_score is None:
-        risk_score = score_risk(row["complexity"], row.get("loc", 0))
-    return (-risk_score, -row["complexity"], row["path"], row["line"])
+        risk_score = score_risk(row["complexity"], loc)
+    return (
+        -RISK_LEVEL_ORDER[risk_level],
+        -risk_score,
+        -row["complexity"],
+        -loc,
+        row["path"],
+        row["line"],
+    )
 
 
 def rank_risky_functions(
@@ -63,8 +73,10 @@ def rank_risky_functions(
 ) -> list[dict[str, Any]]:
     """Rank function rows from the riskiest to the safest.
 
-    Ordering is risk score descending, then complexity descending, then path and
-    start line ascending so that the result is stable and reproducible.
+    Risk level comes first (``high`` > ``medium`` > ``low``) so that the level
+    shown in the report never contradicts the position in the table. Inside one
+    level the order is risk score, complexity and physical length, all
+    descending; path and start line ascending keep the result reproducible.
     """
     if limit is not None and limit < 0:
         raise ValueError("limit 必须是非负整数")
