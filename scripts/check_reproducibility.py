@@ -4,7 +4,9 @@
 The check ignores where the output was written: only the content of
 ``summary.json``, ``hotspots.csv`` and ``functions.csv`` is compared.  It
 prints ``REPRODUCIBLE: OK`` and exits with status 0 when both runs agree,
-otherwise it lists every difference and exits with status 1.
+otherwise it lists every difference and exits with status 1.  An existing
+``--workdir`` is never deleted: a non-empty directory is rejected with
+status 2 so that a typo cannot remove user files.
 """
 
 from __future__ import annotations
@@ -12,7 +14,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -138,7 +139,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--top", type=int, default=20, help="每次分析保留的 Top N（默认 20）。")
     parser.add_argument(
         "--workdir",
-        help="保留两次运行输出的目录；不指定时使用临时目录并在结束后删除。",
+        help="保留两次运行输出的目录（必须是不存在或空目录，脚本不会删除已有内容）；"
+        "不指定时使用临时目录并在结束后删除。",
     )
     return parser
 
@@ -155,8 +157,21 @@ def main(argv: list[str] | None = None) -> int:
     temporary: tempfile.TemporaryDirectory[str] | None = None
     if args.workdir:
         workdir = Path(args.workdir).expanduser().resolve()
-        shutil.rmtree(workdir, ignore_errors=True)
-        workdir.mkdir(parents=True)
+        if workdir.exists():
+            if not workdir.is_dir():
+                print(f"错误：--workdir 不是目录：{workdir}", file=sys.stderr)
+                return 2
+            if any(workdir.iterdir()):
+                print(
+                    f"错误：--workdir 目录已存在且非空：{workdir}",
+                    file=sys.stderr,
+                )
+                print(
+                    "请换一个新的输出目录，或先自行清理该目录后再运行。",
+                    file=sys.stderr,
+                )
+                return 2
+        workdir.mkdir(parents=True, exist_ok=True)
         output_one = workdir / "run-1"
         output_two = workdir / "run-2"
     else:

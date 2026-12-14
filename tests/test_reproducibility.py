@@ -103,6 +103,26 @@ class ExitStatusTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("不存在", stderr.getvalue())
 
+    def test_non_empty_workdir_is_refused_and_sentinel_survives(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repository = Path(directory) / "repository"
+            repository.mkdir()
+            workdir = Path(directory) / "work"
+            workdir.mkdir()
+            sentinel = workdir / "sentinel.txt"
+            sentinel.write_text("do not delete", encoding="utf-8")
+
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                code = checker.main([str(repository), "--workdir", str(workdir)])
+
+            self.assertEqual(code, 2)
+            self.assertIn("非空", stderr.getvalue())
+            self.assertTrue(sentinel.is_file(), "sentinel 文件被删除了")
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "do not delete")
+            self.assertFalse((workdir / "run-1").exists())
+            self.assertFalse((workdir / "run-2").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
