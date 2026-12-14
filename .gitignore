@@ -19,3 +19,6 @@ sample-output/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Reproducibility checker output
+reproducibility-output/
