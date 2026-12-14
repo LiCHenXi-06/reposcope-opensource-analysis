@@ -19,7 +19,7 @@ from reposcope.report import (
     write_markdown_summary,
     write_summary_json,
 )
-from reposcope.static import analyze_repository
+from reposcope.static import analyze_repository, rank_risky_functions
 
 FUNCTION_FIELDS = [
     "path",
@@ -104,6 +104,7 @@ def run_analysis(
         until=normalized_until,
     )
     function_rows, file_rows = analyze_repository(repository_path)
+    function_rows = rank_risky_functions(function_rows)
     summary = summarize_history(commit_rows, top_n=top_n)
     hotspots = rank_hotspots(commit_rows, file_rows, limit=top_n)
 
