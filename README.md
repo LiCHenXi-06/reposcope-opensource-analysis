@@ -76,10 +76,17 @@ python -m ruff check .
 
 推荐分析 `requests`，它的代码量适中，历史数据也足够丰富：
 
+在存放项目的上级目录中，从 GitHub 获取两个仓库：
+
 ```powershell
-cd ..
+git clone https://github.com/LiCHenXi-06/reposcope-opensource-analysis.git
 git clone https://github.com/psf/requests.git
-cd opensource-lens
+cd reposcope-opensource-analysis
+```
+
+项目目录不依赖某台电脑上的本地名称。进入克隆后的仓库根目录，即可运行：
+
+```powershell
 python -m reposcope analyze ..\requests --output results --top 20
 ```
 
